@@ -180,11 +180,13 @@ The parent commit records the gitlink; guide edits must be committed and pushed 
 
 Use `npm run audit` to check the desktop runtime, all guide dependencies, and
 the desktop build tooling. Both CI workflows run it before building distributables.
-The full desktop audit reports and permits the single unpatched
-[picomatch advisory GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
-in the Forge build chain. Its consumers use fixed patterns to find native build
-files, and it is absent from the desktop runtime. The runtime and guide audits
-remain strict. Remove the exception when a patched dependency is available.
+The full desktop audit reports the moderate
+[glob advisory GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)
+and allows it only at the reviewed dependency paths in the Debian and Squirrel
+makers. Those makers still depend on the legacy callback API. Build installers
+from trusted source trees in a disposable runner. The runtime and guide audits
+fail on any advisory. Remove the exception when upstream makers update their
+legacy dependency chains.
 Use `npm outdated` at the root and repeat it with `--prefix app/foodguide` for
 the guide. Upgrade guide dependencies in the guide repository.
 
@@ -219,6 +221,9 @@ The override's `../../tools/image-size-compat` path is relative to `node_modules
 
 The parser and adapter are development dependencies excluded from the app archive. Recheck the fork and override when the DMG toolchain updates; remove the adapter once upstream provides a compatible patched parser.
 
-`@electron/asar` 4.3.2 accepts patched `glob` and `minimatch` versions directly,
-so their former overrides are no longer needed. Keep packaging and platform
-builds in dependency-update validation.
+`@electron/asar` 4.3.4 accepts patched `glob` and `minimatch` on its dependency
+branch. Forge's `node-gyp` still expects the streaming extraction API from `tar` 7. The `node-gyp` override adapts that API to `tar` 8.1.4 while preserving
+`node-gyp`'s downloaded-header checksum verification. The adapter is limited to
+the build tooling. Its tests cover streaming and file-based extraction. Recheck
+clean header acquisition and installer builds on toolchain updates, and remove
+the adapter when `node-gyp` adopts a compatible patched archive reader.

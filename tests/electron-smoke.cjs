@@ -1459,11 +1459,15 @@ async function main() {
     win,
     `document.querySelectorAll('#inventory [data-id]').length === ${inventoryNames.length - 1}`,
   );
-  assert.equal(
+  const savedDish = await win.webContents.executeJavaScript(
+    "document.querySelector('#personal-cookbook [data-dish-id]')?.dataset.dishId",
+  );
+  assert.ok(savedDish, 'the original window renders the saved dish');
+  assert.deepEqual(
     await linkedWindow.webContents.executeJavaScript(
-      "document.querySelectorAll('#personal-cookbook .cookbook-list button').length",
+      "Array.from(document.querySelectorAll('#personal-cookbook [data-dish-id]'), card => card.dataset.dishId)",
     ),
-    2,
+    [savedDish],
   );
   await linkedWindow.webContents.executeJavaScript(
     "location.hash = '#simulator?game=together&ingredients=carrot%40together'",

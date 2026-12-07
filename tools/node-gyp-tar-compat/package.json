@@ -1,0 +1,11 @@
+{
+  "name": "@foodguide/node-gyp-tar-compat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Streaming extraction adapter for node-gyp and tar 8",
+  "main": "index.cjs",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "node-tar8": "npm:tar@8.1.4"
+  }
+}

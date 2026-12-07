@@ -1,20 +1,41 @@
 import { spawnSync } from 'node:child_process';
 
-const knownAdvisory = 'https://github.com/advisories/GHSA-fc5q-39xc-vjpf';
+const knownAdvisory = 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g';
+const legacyGlobPaths = new Set([
+  'node_modules/electron-installer-common/node_modules/glob',
+  'node_modules/electron-winstaller/node_modules/glob',
+  'node_modules/rimraf/node_modules/glob',
+]);
+const legacyPackagingDependencies = new Map([
+  ['@electron-forge/maker-deb', ['electron-installer-debian']],
+  ['@electron-forge/maker-squirrel', ['electron-winstaller']],
+  ['@electron/asar', ['glob']],
+  ['electron-installer-common', ['@electron/asar', 'glob']],
+  ['electron-installer-debian', ['electron-installer-common']],
+  ['electron-winstaller', ['@electron/asar', 'temp']],
+  ['rimraf', ['glob']],
+  ['temp', ['rimraf']],
+]);
 
 export function hasOnlyKnownAdvisory(vulnerabilities) {
-  const isKnown = cause => cause?.dependency === 'picomatch' && cause.url === knownAdvisory;
   return (
-    Boolean(vulnerabilities?.picomatch?.via?.some(isKnown)) &&
-    Object.entries(vulnerabilities).every(
-      ([name, { via }]) =>
-        via.length > 0 &&
-        via.every(cause =>
-          typeof cause === 'string'
-            ? Object.hasOwn(vulnerabilities, cause)
-            : name === 'picomatch' && isKnown(cause),
-        ),
-    )
+    Boolean(vulnerabilities?.glob) &&
+    Object.entries(vulnerabilities).every(([name, { severity, nodes, via }]) => {
+      if (severity !== 'moderate' || !via?.length) {
+        return false;
+      }
+      if (name === 'glob') {
+        return (
+          nodes?.length > 0 &&
+          nodes.every(node => legacyGlobPaths.has(node)) &&
+          via.every(cause => cause?.dependency === 'glob' && cause.url === knownAdvisory)
+        );
+      }
+      const dependencies = legacyPackagingDependencies.get(name);
+      return via.every(
+        cause => dependencies?.includes(cause) && Object.hasOwn(vulnerabilities, cause),
+      );
+    })
   );
 }
 
