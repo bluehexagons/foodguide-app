@@ -104,7 +104,7 @@ The unpacked app and installers go in `out/packages/`. Packaging verifies that t
 
 On Debian/Ubuntu, install Linux build tools with `sudo apt-get install squashfs-tools dpkg`. For other distributions, install their equivalent packages. To target a different architecture, pass the builder's architecture flag, for example `npm run make -- --arm64`. A normal build produces one architecture rather than a universal macOS app.
 
-GitHub Actions validates and builds Windows, Linux, and macOS on pushes to `main`, pull requests, and manual runs. CI artifacts expire after three days. Version tags publish Windows and Linux release artifacts and SHA256 checksums; see [release instructions](docs/releases.md).
+GitHub Actions validates and builds Windows, Linux, and macOS on pushes to `main` and maintainer dispatches. CI artifacts expire after three days. Version tags publish Windows and Linux release artifacts and SHA256 checksums; see [release instructions](docs/releases.md).
 
 ## License and credits
 
