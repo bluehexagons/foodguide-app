@@ -1,6 +1,6 @@
 # Releases
 
-The Build workflow runs checks, dependency audits for both repositories, native Electron smoke tests, and Forge builds on Windows, Linux, and macOS. It runs for `main`, pull requests, and manual dispatches, and uploads artifacts for three days.
+The Build workflow runs checks, dependency audits for both repositories, native Electron smoke tests, and electron-builder packages on Windows, Linux, and macOS. It runs for `main`, pull requests, and manual dispatches, and uploads artifacts for three days.
 
 The Release workflow checks, audits both dependency sets, requires the native
 Electron smoke test, and builds Windows and Linux for version tags. It publishes
@@ -36,9 +36,9 @@ For a manual release run, supply an existing version tag. The workflow checks ou
 
 ## Artifacts
 
-Windows releases contain the Squirrel setup executable and updater files, plus a portable ZIP. Linux releases contain an AppImage and a Debian package. These are architecture-specific builds; the current CI runners produce x64 artifacts.
+Windows releases contain the NSIS setup executable and a portable ZIP. Linux releases contain an AppImage and a Debian package. These are architecture-specific builds; the current CI runners produce x64 artifacts.
 
-The publishing job collects artifacts into one directory and rejects duplicate filenames. The checksum file records the filenames used by GitHub release attachments. Download the release files and `SHA256SUMS.txt` into the same directory, keep their original names, and run `sha256sum --check SHA256SUMS.txt` there.
+The publishing job keeps the download names used by existing desktop update checks and rejects duplicate filenames. The checksum file records the filenames used by GitHub release attachments. Download the release files and `SHA256SUMS.txt` into the same directory, keep their original names, and run `sha256sum --check SHA256SUMS.txt` there.
 
 GitHub's automatic source ZIP and tarball do not contain the guide submodule. Use the recursive clone instructions in the [README](../README.md) to build from source.
 
@@ -56,7 +56,8 @@ architecture, when attached. The release notes are available from the same dialo
 The Windows installer filename has no architecture suffix, so its availability
 is checked against the matching portable ZIP.
 
-The current app hands off downloads to the user's browser. A future managed
-updater can use Squirrel on Windows once an installed upgrade has been verified
-end to end. macOS automatic updates require signed builds, and Linux needs a
-distribution-compatible update path. [Electron updater documentation](https://www.electronjs.org/docs/latest/api/auto-updater#platform-notices)
+The app hands off downloads to the user's browser. The first NSIS release
+requires users with a Squirrel installation to uninstall that version in
+Windows Settings before installing the new package. The Windows CI smoke test
+installs the last published Squirrel build, verifies the transition, and
+checks the profile and Start menu shortcut.

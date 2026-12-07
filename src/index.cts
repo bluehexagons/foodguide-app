@@ -5,7 +5,6 @@ import fs = require('node:fs');
 import navigation = require('./lib/navigation.cjs');
 import windowState = require('./lib/window-layout.cjs');
 import updates = require('./lib/updates.cjs');
-import installerStartup = require('electron-squirrel-startup');
 
 const { app, BrowserWindow, Menu, shell, clipboard, dialog, net, screen } = electron;
 const { pathToFileURL } = url;
@@ -269,10 +268,7 @@ const checkForUpdates = async (win: Electron.BaseWindow | undefined) => {
   }
 };
 
-// Installer events must skip the entire normal startup path.
-if (installerStartup) {
-  app.quit();
-} else if (!app.requestSingleInstanceLock()) {
+if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {

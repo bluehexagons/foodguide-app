@@ -28,7 +28,6 @@ export function verifyPackage(outputPath: string, platform: string) {
     '/app/foodguide/html/icon.png',
     '/app/foodguide/html/img/pwa/icon-192.png',
     '/app/foodguide/html/manifest.webmanifest',
-    '/node_modules/electron-squirrel-startup/index.js',
   ]) {
     assert(files.includes(file), `Missing packaged file: ${file}`);
   }
@@ -45,7 +44,7 @@ export function verifyPackage(outputPath: string, platform: string) {
       file =>
         /\.(?:[cm]?tsx?|map)$/.test(file) ||
         file.startsWith('/src/') ||
-        file.startsWith('/forge.config.'),
+        file.startsWith('/electron-builder.'),
     ),
     'TypeScript sources, declarations, or build configuration leaked into the packaged app',
   );
@@ -105,4 +104,14 @@ export function verifyPackage(outputPath: string, platform: string) {
     assert(files.includes(`/${guideRoot}${sheet}`), `Missing sprite sheet: ${sheet}`);
   }
   console.log(`Verified packaged guide assets in ${archive}`);
+}
+
+export default function verifyAfterPack({
+  appOutDir,
+  electronPlatformName,
+}: {
+  appOutDir: string;
+  electronPlatformName: string;
+}) {
+  verifyPackage(appOutDir, electronPlatformName);
 }

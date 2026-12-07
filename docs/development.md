@@ -93,27 +93,24 @@ on physical devices as well.
 | Path                           | Purpose                                                                                                                       |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `src/index.cts`                | Electron window and application lifecycle                                                                                     |
-| `src/lib/`                     | Navigation policy and packaging file selection                                                                                |
-| `forge.config.mts`             | Makers, asset generation, package verification, and Electron fuses                                                            |
+| `src/lib/`                     | Navigation policy, window layout, and update checks                                                                           |
+| `electron-builder.yml`         | Package files, distributables, verification hook, and Electron fuses                                                          |
 | `src/scripts/`                 | Generate sprites/icons, verify packaged assets, and run native smoke tests                                                    |
 | `tests/`                       | Wrapper regression tests and the real Electron smoke test                                                                     |
-| `tools/image-size-compat/`     | Local callback-compatible adapter for the DMG image parser                                                                    |
+| `tools/node-gyp-tar-compat/`   | Adapts node-gyp streaming extraction to patched tar 8                                                                         |
 | `app/foodguide/`               | Guide submodule; see its [development documentation](https://github.com/bluehexagons/foodguide/blob/main/docs/development.md) |
 | `dist/`, `.generated/`, `out/` | Ignored generated icons, packages, and test captures                                                                          |
 
 Production and build sources use strict TypeScript. `npm run build` compiles the
 wrapper to `dist/` and builds the pinned guide. `.cts` files emit CommonJS for
-Electron; `.mts` build tools emit ES modules. Forge loads `forge.config.mts`
-through its TypeScript configuration support after the scripts have been built.
-`npm start`, `npm run package`, and `npm run make` build automatically.
-JavaScript tests run against the compiled runtime. The small `image-size-compat`
-installation adapter remains JavaScript so it can run during dependency installation.
+Electron; `.mts` build tools emit ES modules. `npm start`, `npm run package`,
+and `npm run make` build automatically. JavaScript tests run against the compiled
+runtime.
 
 The wrapper loads the bundled entry page with Node integration disabled, context
 isolation enabled, and renderer sandboxing enabled. It allows navigation to that
 page and its anchors. Other local files and remote popups are blocked;
-credential-free HTTPS links go to the system browser. Squirrel installation
-events exit before normal startup.
+credential-free HTTPS links go to the system browser.
 
 Startup obtains Electron's single-instance lock. A second launch quits its new
 process and asks the existing window to restore/focus. Optional **File → New Window**
@@ -155,7 +152,7 @@ exit code and report startup failures. Its 60-second deadline forcibly stops a
 hung process and fails the test; profile cleanup runs even after a timeout.
 Unit tests exercise the runner with real child processes.
 
-Before changing build tooling or the submodule, also run `npm run make` and open the resulting packaged app. The Forge `postPackage` hook reads the ASAR archive to check the compiled guide entry point, its module imports, linked stylesheets and their SVG/image assets, and sprite sheets. It also rejects TypeScript declarations and other development files. Unit tests exercise complete and deliberately incomplete archives. Linux AppImage builds need `mksquashfs`.
+Before changing build tooling or the submodule, also run `npm run make` and open the resulting packaged app. The electron-builder `afterPack` hook reads the ASAR archive to check the compiled guide entry point, its module imports, linked stylesheets and their SVG/image assets, and sprite sheets. It also rejects TypeScript declarations and other development files. Unit tests exercise complete and deliberately incomplete archives. Linux AppImage builds need `mksquashfs`.
 
 ## Update the embedded guide
 
@@ -178,51 +175,18 @@ The parent commit records the gitlink; guide edits must be committed and pushed 
 
 ## Dependencies
 
-Use `npm run audit` to check the desktop runtime, all guide dependencies, and
-the desktop build tooling. Both CI workflows run it before building distributables.
-The full desktop audit reports the moderate
-[glob advisory GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)
-and allows it only at the reviewed dependency paths in the Debian and Squirrel
-makers. Those makers still depend on the legacy callback API. Build installers
-from trusted source trees in a disposable runner. The runtime and guide audits
-fail on any advisory. Remove the exception when upstream makers update their
-legacy dependency chains.
-Use `npm outdated` at the root and repeat it with `--prefix app/foodguide` for
-the guide. Upgrade guide dependencies in the guide repository.
+Use `npm run audit` to check all desktop and guide dependencies. Both CI workflows
+require a clean audit before building distributables. Use `npm outdated` at the
+root and repeat it with `--prefix app/foodguide` for the guide. Upgrade guide
+dependencies in the guide repository.
 
 Both repositories require Node.js 24.22.3+ within 24.x (LTS) or 26.13.1+ within
-26.x (LTS). CI uses Node.js 24, `.nvmrc` selects 24.22.3 for local development,
-and `.npmrc` enforces the supported range during installation. Forge 8 uses ES modules for its tooling
-configuration.
-
-Both projects use `@types/node` 26 for build-time declarations. Forge's `listr2`
-declarations also require `InspectColor`, which Node.js 24 declarations do not
-export. The wrapper and build tools must continue to run on Node.js 24; avoid
-introducing newer runtime APIs just because the declarations accept them. Recheck
-the typing requirement when upgrading Forge or `listr2`.
-
-`@reforged/maker-appimage` 6 supports Forge 8 directly. It resolves the same
-8.0.1 maker base as the other makers, so the earlier dependency override is no
-longer needed. Run an AppImage build when upgrading either package.
-
-The root `allowScripts` entry permits the reviewed `electron-winstaller` script to select its host architecture's 7-Zip files. When upgrading that dependency with npm versions that require script approval, inspect the changed script and refresh the pinned approval.
-
-### DMG image parser compatibility
-
-The macOS DMG toolchain still requests the old `image-size` API:
-
-```text
-@electron-forge/maker-dmg → electron-installer-dmg → appdmg → image-size
-```
-
-[GHSA-w3rx-r6r6-pgpr](https://github.com/advisories/GHSA-w3rx-r6r6-pgpr) concerns an infinite loop when parsing a malformed ICNS image. The targeted `appdmg` override replaces its vulnerable parser with `tools/image-size-compat`. The adapter uses the pinned [community-maintained `image-size-next@2.1.1`](https://github.com/lcf2212dev/image-size-next/blob/main/SECURITY.md) buffer parser and implements the file-path and callback API that `appdmg` expects, using Node.js file reads.
-
-The override's `../../tools/image-size-compat` path is relative to `node_modules/appdmg`. Keep the adapter installed as a direct development dependency so its compatibility tests also run on Windows and Linux, where `appdmg` is optional and skipped. Tests cover buffers, synchronous file reads, background callbacks, missing-file and parser errors, and malformed ICNS input in a child process with a timeout. The macOS CI job also verifies that the installed `appdmg` resolves this adapter and builds an actual DMG.
-
-The parser and adapter are development dependencies excluded from the app archive. Recheck the fork and override when the DMG toolchain updates; remove the adapter once upstream provides a compatible patched parser.
+26.x (LTS). CI uses Node.js 24 and `.npmrc` enforces the supported range.
+The desktop build pins an electron-builder 27 prerelease. Verify all native
+packages and the Windows installer transition before changing the pin.
 
 `@electron/asar` 4.3.4 accepts patched `glob` and `minimatch` on its dependency
-branch. Forge's `node-gyp` still expects the streaming extraction API from `tar` 7. The `node-gyp` override adapts that API to `tar` 8.1.4 while preserving
+branch. The transitive `node-gyp` still expects the streaming extraction API from `tar` 7. The `node-gyp` override adapts that API to `tar` 8.1.4 while preserving
 `node-gyp`'s downloaded-header checksum verification. The adapter is limited to
 the build tooling. Its tests cover streaming and file-based extraction. Recheck
 clean header acquisition and installer builds on toolchain updates, and remove

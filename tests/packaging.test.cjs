@@ -13,7 +13,6 @@ const fixtureFiles = {
   'dist/lib/updates.cjs': '',
   'dist/lib/window-layout.cjs': '',
   LICENSE: '',
-  'node_modules/electron-squirrel-startup/index.js': '',
   'app/foodguide/LICENSE': '',
   'app/foodguide/html/index.htm': '',
   'app/foodguide/html/index.html': '',

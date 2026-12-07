@@ -12,13 +12,11 @@ const {
   isGuideUrl,
   shareGuideUrl,
 } = require('../dist/lib/navigation.cjs');
-const { ignoreFile } = require('../dist/lib/packaging.cjs');
 
 const root = path.resolve(__dirname, '..');
 const entryUrl = pathToFileURL(path.join(root, 'app/foodguide/html/index.html')).href;
 
 async function startWrapper({
-  installer = false,
   platform = 'linux',
   load = async () => {},
   projectRoot = root,
@@ -136,7 +134,6 @@ async function startWrapper({
   const requireFromWrapper = createRequire(entry);
   const mockedModules = {
     electron,
-    'electron-squirrel-startup': installer,
     'node:fs': { readFileSync: file => readFileSync(path.join(root, 'dist', path.basename(file))) },
   };
   vm.runInNewContext(readFileSync(entry, 'utf8'), {
@@ -150,15 +147,6 @@ async function startWrapper({
   await new Promise(resolve => setImmediate(resolve));
   return { app, calls };
 }
-
-test('installer events quit without scheduling startup or creating windows', async () => {
-  const { app, calls } = await startWrapper({ installer: true });
-  assert.equal(calls.quit, 1);
-  assert.equal(calls.ready, 0);
-  assert.equal(calls.windows.length, 0);
-  assert.equal(app.eventNames().length, 0);
-  assert.equal(calls.menu, undefined);
-});
 
 test('a second launch quits without starting another app process or window', async () => {
   const { calls } = await startWrapper({ singleInstance: false });
@@ -327,51 +315,6 @@ test('startup preserves literal percent escapes in the installation path', async
     pathToFileURL(path.join(projectRoot, 'app/foodguide/html/index.html')).href,
   );
   assert.match(calls.windows[0].url, /Food%2520Guide/);
-});
-
-test('packaging keeps runtime files and excludes guide development dependencies', () => {
-  for (const file of [
-    '',
-    '/',
-    '/dist',
-    '/dist/lib',
-    '/app',
-    '/app/foodguide',
-    '/dist/index.cjs',
-    '/package.json',
-    '/LICENSE',
-    '/dist/lib/navigation.cjs',
-    '/dist/lib/updates.cjs',
-    '/dist/lib/window-layout.cjs',
-    '/node_modules/debug/src/index.js',
-    '/app/foodguide/LICENSE',
-    '/app/foodguide/html/img/sprites/sprites.json',
-    '/app/foodguide/html/locales/es.js',
-  ]) {
-    assert.equal(ignoreFile(file), false, file);
-    assert.equal(ignoreFile(file.replaceAll('/', '\\')), false, file);
-  }
-  for (const file of [
-    '/app/foodguide/node_modules/sharp/index.js',
-    '/app/foodguide/.git',
-    '/app/foodguide/tests/functions.test.js',
-    '/app/foodguide/scripts/generate-sprites.js',
-    '/node_modules/electron-squirrel-startup/test/index.test.js',
-    '/forge.config.mts',
-    '/dist/scripts/generate-assets.mjs',
-    '/dist/lib/packaging.cjs',
-    '/dist/index.d.cts',
-    '/app/foodguide/html/models.d.ts',
-    '/app/foodguide/html/food.ts',
-    '/app/foodguide/html/food.js.map',
-    '/src/index.cts',
-    '/tests/wrapper.test.cjs',
-    '/.github/workflows/build.yml',
-    '/README.md',
-  ]) {
-    assert.equal(ignoreFile(file), true, file);
-    assert.equal(ignoreFile(file.replaceAll('/', '\\')), true, file);
-  }
 });
 
 test('guide links and the New Window menu create independent sandboxed guide windows', async () => {

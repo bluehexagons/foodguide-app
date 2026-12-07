@@ -78,12 +78,17 @@ jobs:
 
       - name: Verify macOS disk image
         if: runner.os == 'macOS'
-        run: hdiutil verify out/make/dmg/*/*.dmg
+        run: hdiutil verify out/packages/*.dmg
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: make-${{ matrix.os }}
-          path: out/make/**/*
+          path: |
+            out/packages/*.AppImage
+            out/packages/*.deb
+            out/packages/*.dmg
+            out/packages/*.Setup.exe
+            out/packages/*.zip
           if-no-files-found: error
           retention-days: 3

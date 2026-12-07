@@ -1,6 +1,6 @@
 # Local output and retention
 
-The native Electron Forge workflow owns packaging. `dist/` contains compiled
+The electron-builder workflow owns packaging. `dist/` contains compiled
 wrapper output; `.generated/` contains generated assets. `npm start`,
 `npm run package` and `npm run make` rebuild these. Stop the app and build jobs
 before proposing removal.

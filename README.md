@@ -14,7 +14,7 @@ to load the Simulator. Pause calculations to inspect more results, and use
 The progress bar counts all checked combinations, including those without a valid
 recipe, and calculations yield frequently to keep scrolling and pause responsive.
 
-Download Windows and Linux builds from [Releases](https://github.com/bluehexagons/foodguide-app/releases). Windows has a Squirrel installer and a portable ZIP. Linux has an AppImage and a Debian package. Builds target a specific processor architecture; AppImages still require a compatible Linux system.
+Download Windows and Linux builds from [Releases](https://github.com/bluehexagons/foodguide-app/releases). Windows has an NSIS installer and a portable ZIP. When switching from the older Squirrel installer, close Food Guide, uninstall it in Windows Settings, then run the new installer. Your saves and preferences stay in your Windows profile. Linux has an AppImage and a Debian package. Builds target a specific processor architecture; AppImages still require a compatible Linux system.
 
 ## Run from source
 
@@ -79,7 +79,7 @@ npm run audit
 npm run test:electron
 ```
 
-`check` runs wrapper and guide unit tests, oxlint, oxfmt checks, and strict TypeScript checks for the wrapper, Forge configuration, and guide. `audit` checks both dependency sets. `test:electron` opens the real app with a temporary profile, checks sprites, keyboard and mouse ingredient entry, keyboard table sorting and focus, saved preferences, and sandbox settings, then closes it. These commands require the two dependency installs above. The Electron test also needs a graphical session; Linux CI uses `xvfb-run -a npm run test:electron`.
+`check` runs wrapper and guide unit tests, oxlint, oxfmt checks, and strict TypeScript checks for the wrapper and guide. `audit` checks both dependency sets. `test:electron` opens the real app with a temporary profile, checks sprites, keyboard and mouse ingredient entry, keyboard table sorting and focus, saved preferences, and sandbox settings, then closes it. These commands require the two dependency installs above. The Electron test also needs a graphical session; Linux CI uses `xvfb-run -a npm run test:electron`.
 
 See [development and dependency maintenance](docs/development.md) for the repository layout, submodule updates, and packaging dependency overrides.
 See [artifact retention](docs/artifacts.md) before clearing generated output,
@@ -94,15 +94,15 @@ npm run package
 npm run make
 ```
 
-The unpacked app goes in `out/foodguide-app-<platform>-<arch>/`; installers go in `out/make/`. Packaging verifies that the archive contains the guide, sprites, runtime dependencies, and licenses, and excludes development files.
+The unpacked app and installers go in `out/packages/`. Packaging verifies that the archive contains the guide, sprites, runtime dependencies, and licenses, and excludes development files.
 
-| Platform | Configured outputs               | Additional requirements                                    |
-| -------- | -------------------------------- | ---------------------------------------------------------- |
-| Windows  | Squirrel installer, portable ZIP | Build on Windows                                           |
-| Linux    | AppImage, Debian package         | `mksquashfs` from `squashfs-tools`; Debian packaging tools |
-| macOS    | DMG                              | Build on macOS                                             |
+| Platform | Configured outputs           | Additional requirements                                    |
+| -------- | ---------------------------- | ---------------------------------------------------------- |
+| Windows  | NSIS installer, portable ZIP | Build on Windows                                           |
+| Linux    | AppImage, Debian package     | `mksquashfs` from `squashfs-tools`; Debian packaging tools |
+| macOS    | DMG                          | Build on macOS                                             |
 
-On Debian/Ubuntu, install Linux build tools with `sudo apt-get install squashfs-tools dpkg`. For other distributions, install their equivalent packages. To target a different architecture, pass Forge's `--arch` option, for example `npm run make -- --arch=arm64`. A normal build produces one architecture rather than a universal macOS app.
+On Debian/Ubuntu, install Linux build tools with `sudo apt-get install squashfs-tools dpkg`. For other distributions, install their equivalent packages. To target a different architecture, pass the builder's architecture flag, for example `npm run make -- --arm64`. A normal build produces one architecture rather than a universal macOS app.
 
 GitHub Actions validates and builds Windows, Linux, and macOS on pushes to `main`, pull requests, and manual runs. CI artifacts expire after three days. Version tags publish Windows and Linux release artifacts and SHA256 checksums; see [release instructions](docs/releases.md).
 
