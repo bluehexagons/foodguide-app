@@ -38,7 +38,7 @@ For a manual release run, supply an existing version tag. The workflow checks ou
 
 Windows releases contain the NSIS setup executable and a portable ZIP. Linux releases contain an AppImage and a Debian package. These are architecture-specific builds; the current CI runners produce x64 artifacts.
 
-The publishing job keeps the download names used by existing desktop update checks and rejects duplicate filenames. The checksum file records the filenames used by GitHub release attachments. Download the release files and `SHA256SUMS.txt` into the same directory, keep their original names, and run `sha256sum --check SHA256SUMS.txt` there.
+The publishing job keeps the download names used by existing desktop update checks and rejects duplicate filenames. Debian packages keep the published version format so `apt` can order upgrades across the packaging change. The checksum file records the filenames used by GitHub release attachments. Download the release files and `SHA256SUMS.txt` into the same directory, keep their original names, and run `sha256sum --check SHA256SUMS.txt` there.
 
 GitHub's automatic source ZIP and tarball do not contain the guide submodule. Use the recursive clone instructions in the [README](../README.md) to build from source.
 

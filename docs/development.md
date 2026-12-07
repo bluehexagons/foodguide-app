@@ -94,7 +94,7 @@ on physical devices as well.
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `src/index.cts`                | Electron window and application lifecycle                                                                                     |
 | `src/lib/`                     | Navigation policy, window layout, and update checks                                                                           |
-| `electron-builder.yml`         | Package files, distributables, verification hook, and Electron fuses                                                          |
+| `electron-builder.mjs`         | Package files, distributables, verification hook, and Electron fuses                                                          |
 | `src/scripts/`                 | Generate sprites/icons, verify packaged assets, and run native smoke tests                                                    |
 | `tests/`                       | Wrapper regression tests and the real Electron smoke test                                                                     |
 | `tools/node-gyp-tar-compat/`   | Adapts node-gyp streaming extraction to patched tar 8                                                                         |

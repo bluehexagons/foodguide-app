@@ -71,6 +71,11 @@ jobs:
       - name: Build distributables
         run: npm run make
 
+      - name: Verify the Debian package version
+        if: runner.os == 'Linux'
+        run: |
+          test "$(dpkg-deb --field out/packages/*.deb Version)" = "$(node -p 'require("./package.json").version')"
+
       - name: Verify the Windows installer and Start menu icon
         if: runner.os == 'Windows'
         shell: pwsh
