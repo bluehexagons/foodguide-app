@@ -37,7 +37,7 @@
     "electron": "^45.3.4",
     "electron-builder": "27.0.0-alpha.17",
     "es-module-lexer": "^3.0.5",
-    "oxfmt": "^0.79.0",
+    "oxfmt": "^0.81.0",
     "oxlint": "^1.94.0",
     "sharp": "^0.35.5",
     "typescript": "^7.0.2"
