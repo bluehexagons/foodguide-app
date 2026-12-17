@@ -180,7 +180,7 @@ require a clean audit before building distributables. Use `npm outdated` at the
 root and repeat it with `--prefix app/foodguide` for the guide. Upgrade guide
 dependencies in the guide repository.
 
-Both repositories require Node.js 24.22.3+ within 24.x (LTS) or 26.13.1+ within
+Both repositories require Node.js 24.24.0+ within 24.x (LTS) or 26.15.0+ within
 26.x (LTS). CI uses Node.js 24 and `.npmrc` enforces the supported range.
 The desktop build pins an electron-builder 27 prerelease. Verify all native
 packages and the Windows installer transition before changing the pin.
