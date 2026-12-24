@@ -34,13 +34,13 @@
     "@electron/asar": "^4.3.2",
     "@foodguide/node-gyp-tar-compat": "file:tools/node-gyp-tar-compat",
     "@types/node": "^26.6.6",
-    "electron": "^45.3.4",
+    "electron": "^45.8.2",
     "electron-builder": "27.0.0-alpha.17",
     "es-module-lexer": "^3.0.5",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.94.0",
     "sharp": "^0.35.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "app-builder-lib": {
