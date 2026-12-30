@@ -4,6 +4,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 
+const sheet = 'img/sprites/sheet-0-0123456789abcdef.webp';
 const fixtureFiles = {
   'package.json': '{}',
   'dist/index.cjs': '',
@@ -34,12 +35,12 @@ const example = "import './example-only.js'";`,
   'app/foodguide/html/preferences.js': '',
   'app/foodguide/html/locales/index.js': "import './es.js';",
   'app/foodguide/html/locales/es.js': "import '../food.js';",
-  'app/foodguide/html/img/sprites/sheet-0.png': '',
+  [`app/foodguide/html/${sheet}`]: '',
   'app/foodguide/html/img/sprites/sprites.json': JSON.stringify({
     cellSize: 64,
     columns: 1,
     rows: [1],
-    sheets: ['img/sprites/sheet-0.png'],
+    sheets: [sheet],
     images: { 'img/carrot.png': { sheet: 0, col: 0, row: 0 } },
   }),
 };
@@ -91,7 +92,7 @@ for (const filename of ['package.json', 'dist/build-info.json', 'app/foodguide/h
 
 test('package verification rejects missing sprite sheets', async t => {
   const { verifyPackage } = await import('../dist/scripts/verify-package.mjs');
-  const output = await createArchive(t, { omit: 'app/foodguide/html/img/sprites/sheet-0.png' });
+  const output = await createArchive(t, { omit: `app/foodguide/html/${sheet}` });
   assert.throws(() => verifyPackage(output, 'linux'), /Missing sprite sheet/);
 });
 

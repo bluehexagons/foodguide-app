@@ -194,9 +194,10 @@ async function main() {
       image.src = sheet;
       await image.decode();
     }
-    return Object.keys(manifest.images).length;
+    return manifest;
   })()`);
-  assert(manifest >= 300);
+  const spriteCount = Object.keys(manifest.images).length;
+  assert(spriteCount >= 300);
 
   const mushrooms = await win.webContents.executeJavaScript(`(() => {
     const input = document.querySelector('#simulator .ingredientpicker');
@@ -266,10 +267,15 @@ async function main() {
     win,
     "Array.from(document.querySelectorAll('#results a')).some(a => a.textContent === 'Meatballs')",
   );
-  await waitFor(
-    win,
-    "document.querySelector('#ingredients .icon').style.backgroundImage.includes('sprites/sheet-0.png')",
-  );
+  const icons = await win.webContents.executeJavaScript(`
+    Array.from(document.querySelectorAll('#ingredients .icon'), icon => ({
+      source: icon.dataset.src, background: icon.style.backgroundImage
+    }))
+  `);
+  for (const { source, background } of icons) {
+    const sheet = manifest.sheets[manifest.images[source].sheet];
+    assert(background.includes(sheet), `Expected ${source} to use ${sheet}, got ${background}`);
+  }
 
   await win.webContents.executeJavaScript(`(() => {
     const input = document.querySelector('#simulator .ingredientpicker');
@@ -1603,7 +1609,7 @@ async function main() {
   assert.equal(restoredWindow.webContents.getZoomFactor(), 1);
   companion.destroy();
   console.log(
-    `Electron smoke passed: ${manifest} sprites, native zoom menus and shortcuts, cooking views and preserved pot selections, search and full-pot feedback, mushroom search, keyboard recipes, grouped ingredient removal and selected-only controls, picker dismissal, tab navigation, mouse ingredient entry, keyboard table sorting, column selection and focus recovery at 200% zoom, horizontal scrolling, immediate saved selections, expandable analysis recipes and Simulator handoff, Discovery filtering, live analysis refresh, independent page sizes and expanded run boundaries, localized pagination, saved theme/language and ingredients after reload, sandbox, blocked popup, internal section links in independent windows, source-window reload isolation, shared multi-inventory edits, cookbook saving, explicit HTTPS sharing and per-window share choices, Options preferences and backdrop dismissal, and New Window, Reload, and Close menus.`,
+    `Electron smoke passed: ${spriteCount} sprites, native zoom menus and shortcuts, cooking views and preserved pot selections, search and full-pot feedback, mushroom search, keyboard recipes, grouped ingredient removal and selected-only controls, picker dismissal, tab navigation, mouse ingredient entry, keyboard table sorting, column selection and focus recovery at 200% zoom, horizontal scrolling, immediate saved selections, expandable analysis recipes and Simulator handoff, Discovery filtering, live analysis refresh, independent page sizes and expanded run boundaries, localized pagination, saved theme/language and ingredients after reload, sandbox, blocked popup, internal section links in independent windows, source-window reload isolation, shared multi-inventory edits, cookbook saving, explicit HTTPS sharing and per-window share choices, Options preferences and backdrop dismissal, and New Window, Reload, and Close menus.`,
   );
   console.log(
     'Desktop smoke passed: opening a shared link from the clipboard, a pinned companion with the current pot, and window size and zoom restoration and reset.',
