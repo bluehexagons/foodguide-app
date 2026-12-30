@@ -87,7 +87,7 @@ packaged apps or smoke-test captures.
 
 ## Package the app
 
-Electron Forge builds for the current operating system and architecture:
+electron-builder builds for the current operating system and architecture:
 
 ```sh
 npm run package

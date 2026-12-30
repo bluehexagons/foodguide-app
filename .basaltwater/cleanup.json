@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "instructions": "Read README.md and docs/artifacts.md. Retain the native Electron Forge and embedded-guide workflows. Stop development, compilation, packaging and smoke jobs first. These rules do not authorize deletion.",
+  "instructions": "Read README.md and docs/artifacts.md. Retain the native electron-builder and embedded-guide workflows. Stop development, compilation, packaging and smoke jobs first. These rules do not authorize deletion.",
   "preserve": ["app/foodguide", "src", "tests", "artifacts/archive"],
   "rules": [
     {
@@ -14,7 +14,7 @@
       "strategy": "agent",
       "paths": ["out"],
       "archive": "artifacts/archive",
-      "instructions": "Separate rebuildable Forge packages from retained releases and out/test-results/electron-smoke.png or other review captures. Preserve useful verification evidence with known revision, caption and checksum before proposing exact removals. Use bounded Luna high/standard classification when useful. Never remove the entire out root based on age or an ignore rule."
+      "instructions": "Separate rebuildable electron-builder packages from retained releases and out/test-results/electron-smoke.png or other review captures. Preserve useful verification evidence with known revision, caption and checksum before proposing exact removals. Use bounded Luna high/standard classification when useful. Never remove the entire out root based on age or an ignore rule."
     }
   ]
 }

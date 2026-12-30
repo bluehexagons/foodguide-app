@@ -31,23 +31,19 @@
     "node": "^24.24.0 || ^26.15.0"
   },
   "devDependencies": {
-    "@electron/asar": "^4.3.2",
-    "@foodguide/node-gyp-tar-compat": "file:tools/node-gyp-tar-compat",
-    "@types/node": "^26.6.6",
-    "electron": "^45.3.4",
-    "electron-builder": "27.0.0-alpha.17",
-    "es-module-lexer": "^3.0.5",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.94.0",
-    "sharp": "^0.35.5",
-    "typescript": "^7.0.2"
+    "@electron/asar": "^4.3.4",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.3",
+    "electron-builder": "27.0.0-alpha.18",
+    "es-module-lexer": "^3.0.6",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2"
   },
   "overrides": {
-    "app-builder-lib": {
-      "semver": "7.8.6"
-    },
-    "node-gyp": {
-      "tar": "file:../../tools/node-gyp-tar-compat"
+    "@electron/rebuild": {
+      "node-gyp": "^13.2.0"
     }
   },
   "homepage": "https://github.com/bluehexagons/foodguide-app"

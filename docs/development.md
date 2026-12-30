@@ -3,7 +3,8 @@
 The desktop repository contains the Electron wrapper and build configuration. The guide's data, UI, translations, and assets live in the separate [Food Guide repository](https://github.com/bluehexagons/foodguide), pinned here as `app/foodguide`.
 
 The guide's browser suite includes keyboard navigation and axe-core accessibility
-audits of every panel in both themes and every supported language. It also checks
+audits of every panel in every supported language. Chromium checks both themes
+for each language and Firefox alternates themes. It also checks
 emulated touch taps, canceled gestures, scrolling, long-press handling, and
 control sizing across narrow phone and larger tablet/desktop viewports, including
 increased text spacing and complete touch-visible ingredient names. It verifies
@@ -37,9 +38,9 @@ the guide's Playwright browsers with `npx playwright install chromium firefox`
 inside `app/foodguide`. Run the Chromium suite with
 `npm --prefix app/foodguide run test:browser`, or add `-- --browser=firefox` to
 run the shared suite in Firefox. Add `--headed` to open a visible test browser
-in a graphical session. Guide CI runs static checks and four focused Chromium
-smoke scenarios. Full browser and accessibility audits are developer-run; run
-both browsers when reviewing guide UI or deployment changes.
+in a graphical session. Guide CI runs static checks and focused Chromium
+smoke scenarios, including offline updates. Run the full browser and accessibility
+audits in both browsers when reviewing guide UI or deployment changes.
 Chromium additionally covers three tests that inject trusted scrolling and
 canceled touch gestures through CDP. Firefox explicitly skips those tests and
 retains emulated touch taps, mobile layouts, keyboard flows, and accessibility scans.
@@ -97,7 +98,6 @@ on physical devices as well.
 | `electron-builder.mjs`         | Package files, distributables, verification hook, and Electron fuses                                                          |
 | `src/scripts/`                 | Generate sprites/icons, verify packaged assets, and run native smoke tests                                                    |
 | `tests/`                       | Wrapper regression tests and the real Electron smoke test                                                                     |
-| `tools/node-gyp-tar-compat/`   | Adapts node-gyp streaming extraction to patched tar 8                                                                         |
 | `app/foodguide/`               | Guide submodule; see its [development documentation](https://github.com/bluehexagons/foodguide/blob/main/docs/development.md) |
 | `dist/`, `.generated/`, `out/` | Ignored generated icons, packages, and test captures                                                                          |
 
@@ -132,7 +132,7 @@ input and download APIs; no renderer Node access or new preload bridge is needed
 
 ## Checks
 
-Install both dependency sets as described in the [README](../README.md). Run `npm run check` for unit tests, lint, formatting, and strict wrapper, Forge, and guide type checks. oxlint checks TypeScript sources and JavaScript tests with correctness rules and rejects explicit `any`; warnings fail CI. oxfmt checks code, documentation, and configuration. Run `npm run format` to format the wrapper or `npm run fix` to apply safe lint fixes and format both projects. The root tools exclude generated files and the guide submodule; the lint and formatting check commands validate the guide using its own configuration.
+Install both dependency sets as described in the [README](../README.md). Run `npm run check` for unit tests, lint, formatting, and strict wrapper and guide type checks. oxlint checks TypeScript sources and JavaScript tests with correctness rules and rejects explicit `any`; warnings fail CI. oxfmt checks code, documentation, and configuration. Run `npm run format` to format the wrapper or `npm run fix` to apply safe lint fixes and format both projects. The root tools exclude generated files and the guide submodule; the lint and formatting check commands validate the guide using its own configuration.
 
 Run `npm run test:electron` from a graphical session. Its temporary profile keeps tests independent of personal app preferences, and its screenshot is saved to `out/test-results/electron-smoke.png`. On a headless Linux machine with Xvfb installed:
 
@@ -181,13 +181,15 @@ root and repeat it with `--prefix app/foodguide` for the guide. Upgrade guide
 dependencies in the guide repository.
 
 Both repositories require Node.js 24.24.0+ within 24.x (LTS) or 26.15.0+ within
-26.x (LTS). CI uses Node.js 24 and `.npmrc` enforces the supported range.
+26.x (LTS). Desktop CI uses Node.js 24 and guide CI uses Node.js 26. Both
+projects enforce the supported range through `.npmrc`.
 The desktop build pins an electron-builder 27 prerelease. Verify all native
 packages and the Windows installer transition before changing the pin.
 
-`@electron/asar` 4.3.4 accepts patched `glob` and `minimatch` on its dependency
-branch. The transitive `node-gyp` still expects the streaming extraction API from `tar` 7. The `node-gyp` override adapts that API to `tar` 8.1.4 while preserving
-`node-gyp`'s downloaded-header checksum verification. The adapter is limited to
-the build tooling. Its tests cover streaming and file-based extraction. Recheck
-clean header acquisition and installer builds on toolchain updates, and remove
-the adapter when `node-gyp` adopts a compatible patched archive reader.
+`@electron/rebuild` 4.2.1 requests `node-gyp` 12, which requires `tar` 7.
+The scoped override selects `node-gyp` 13.2 or later in the 13.x line so both
+the builder and header downloader can use `tar` 8 directly. Remove the override
+when `@electron/rebuild` accepts a compatible version. After changes, check
+`npm ls node-gyp tar`, download headers into an empty directory with
+`npm exec -- node-gyp install --devdir="/path/to/empty-directory"`, and verify the
+native packages in the Build workflow.
