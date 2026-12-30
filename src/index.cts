@@ -10,7 +10,8 @@ const { app, BrowserWindow, Menu, shell, clipboard, dialog, net, screen } = elec
 const { pathToFileURL } = url;
 const { bundledGuideLink, companionGuideLink, isExternalUrl, isGuideUrl, shareGuideUrl } =
   navigation;
-const { centerWindow, defaultSize, fitWindow, readWindowLayout, saveWindowLayout } = windowState;
+const { centerWindow, defaultSize, fitWindow, fitWindowSize, readWindowLayout, saveWindowLayout } =
+  windowState;
 const root = path.resolve(__dirname, '..');
 
 const guidePath = path.join(root, 'app/foodguide/html/index.html');
@@ -65,12 +66,7 @@ const createWindow = (initialUrl = guideUrl, companion = false) => {
     ? screen.getDisplayMatching(saved.bounds).workArea
     : screen.getPrimaryDisplay().workArea;
   const size = companion ? companionSize : (layout?.bounds ?? defaultSize);
-  const bounds = saved
-    ? fitWindow(saved.bounds, area)
-    : {
-        width: Math.min(size.width, area.width),
-        height: Math.min(size.height, area.height),
-      };
+  const bounds = saved ? fitWindow(saved.bounds, area) : fitWindowSize(size, area);
   const win = new BrowserWindow({
     show: false,
     ...bounds,

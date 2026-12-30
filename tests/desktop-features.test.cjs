@@ -22,6 +22,18 @@ test('saved bounds fit a smaller display with a negative coordinate', () => {
   });
 });
 
+test('collapsed windows reopen with accessible controls within the work area', () => {
+  const collapsed = { x: 999, y: 699, width: 1, height: 1 };
+  assert.deepEqual(fitWindow(collapsed, { x: 0, y: 0, width: 1000, height: 700 }), {
+    x: 680,
+    y: 460,
+    width: 320,
+    height: 240,
+  });
+  const tinyScreen = { x: -300, y: 20, width: 300, height: 180 };
+  assert.deepEqual(fitWindow(collapsed, tinyScreen), tinyScreen);
+});
+
 test('window layout survives successive saves and ignores invalid preferences', async t => {
   const directory = await mkdtemp(path.join(tmpdir(), 'foodguide-layout-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -37,6 +49,10 @@ test('window layout survives successive saves and ignores invalid preferences', 
   const updated = { ...layout, zoomFactor: 1, maximized: false };
   saveWindowLayout(file, updated);
   assert.deepEqual(readWindowLayout(file), updated);
+  for (const x of [-2147483649, 2147483648, 1.5]) {
+    saveWindowLayout(file, { ...layout, bounds: { ...layout.bounds, x } });
+    assert.equal(readWindowLayout(file), undefined);
+  }
   await writeFile(
     file,
     '{"bounds":{"x":0,"y":0,"width":-7,"height":80},"zoomFactor":1,"maximized":false}',

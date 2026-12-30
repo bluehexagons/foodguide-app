@@ -10,9 +10,16 @@ export interface WindowLayout {
 
 export const defaultSize = { width: 1000, height: 600 };
 
+export function fitWindowSize(size: Pick<Rectangle, 'width' | 'height'>, area: Rectangle) {
+  // Recover from a collapsed window without restricting manual resizing.
+  return {
+    width: Math.min(Math.max(size.width, 320), area.width),
+    height: Math.min(Math.max(size.height, 240), area.height),
+  };
+}
+
 export function fitWindow(bounds: Rectangle, area: Rectangle): Rectangle {
-  const width = Math.min(bounds.width, area.width);
-  const height = Math.min(bounds.height, area.height);
+  const { width, height } = fitWindowSize(bounds, area);
   return {
     x: Math.max(area.x, Math.min(bounds.x, area.x + area.width - width)),
     y: Math.max(area.y, Math.min(bounds.y, area.y + area.height - height)),
@@ -39,7 +46,10 @@ export function readWindowLayout(file: string): WindowLayout | undefined {
     const zoom = layout?.zoomFactor;
     if (
       bounds &&
-      [bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isSafeInteger) &&
+      // Electron passes the rectangle to the native display API before fitting it.
+      [bounds.x, bounds.y, bounds.width, bounds.height].every(
+        value => Number.isInteger(value) && value >= -2147483648 && value <= 2147483647,
+      ) &&
       bounds.width > 0 &&
       bounds.height > 0 &&
       typeof layout.maximized === 'boolean' &&
