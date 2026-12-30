@@ -19,18 +19,19 @@ the app package version.
 
 ## Publish a version
 
-1. Update `package.json` and `package-lock.json` together, for example with `npm version 1.2.6 --no-git-tag-version`.
-2. Synchronize the guide submodule, install both dependency sets, and run `npm run check`, `npm run test:electron`, and `npm run make`.
+1. Update `package.json` and `package-lock.json` together, for example with `npm version 1.2.7-app.4 --no-git-tag-version`.
+2. Synchronize the guide submodule, install both dependency sets, and run `npm run check`, `npm run audit`, `npm run test:electron`, and `npm run make`.
 3. Open the packaged app and check the guide, icons, recipe entry, and saved preferences.
 4. Commit and push the tested release commit to `main`, then verify the Build workflow succeeds.
 5. Create an annotated tag matching the package version and push it:
 
 ```sh
-git tag -a v1.2.6 -m "Food Guide desktop 1.2.6"
-git push origin v1.2.6
+version=$(node -p 'require("./package.json").version')
+git tag -a "v$version" -m "Food Guide desktop $version"
+git push origin "refs/tags/v$version"
 ```
 
-Use the intended version in those commands. The workflow verifies that the tag is exactly `v` followed by the checked-out package version. A tag such as `v1.2.6` must point to the commit containing version `1.2.6`.
+6. Verify the Release workflow succeeds and the GitHub release points to the tested commit. Include any upgrade instructions in the release notes. Download the four published files, check their hashes, and confirm **Help → Check for Updates…** on the previous release finds the new downloads.
 
 For a manual release run, supply an existing version tag. The workflow checks out `refs/tags/<tag>`, not a branch with the same name. Publishing waits for both platform builds and has write permission only in the publishing job.
 
@@ -38,7 +39,7 @@ For a manual release run, supply an existing version tag. The workflow checks ou
 
 Windows releases contain the NSIS setup executable and a portable ZIP. Linux releases contain an AppImage and a Debian package. These are architecture-specific builds; the current CI runners produce x64 artifacts.
 
-The publishing job keeps the download names used by existing desktop update checks and rejects duplicate filenames. Debian packages keep the published version format so `apt` can order upgrades across the packaging change. The checksum file records the filenames used by GitHub release attachments. Download the release files and `SHA256SUMS.txt` into the same directory, keep their original names, and run `sha256sum --check SHA256SUMS.txt` there.
+The publishing job checks all four download names against the tag and the names used by installed desktop update checkers. It rejects missing, empty, duplicate, or unexpected files before publishing. Debian packages keep the published version format so `apt` can order upgrades across the packaging change. Download the release files and `SHA256SUMS.txt` into the same directory, keep their original names, and run `sha256sum --check SHA256SUMS.txt` there.
 
 GitHub's automatic source ZIP and tarball do not contain the guide submodule. Use the recursive clone instructions in the [README](../README.md) to build from source.
 
@@ -60,4 +61,5 @@ The app hands off downloads to the user's browser. The first NSIS release
 requires users with a Squirrel installation to uninstall that version in
 Windows Settings before installing the new package. The Windows CI smoke test
 installs the last published Squirrel build, verifies the transition, and
-checks the profile and Start menu shortcut.
+checks the profile and Start menu shortcut. It also launches the installed and
+portable apps and compares their bundled application archives.

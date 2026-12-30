@@ -83,6 +83,20 @@ function mockRelease(assets, extra) {
   };
 }
 
+test('the Windows installer needs a matching portable ZIP and uses the published filename', async () => {
+  const installer = { name: 'foodguide-app-1.2.7-app.10.Setup.exe' };
+  const zip = { name: 'foodguide-app-win32-x64-1.2.7-app.10.zip' };
+  const check = assets => checkForDesktopUpdate('1.2.7-app.3', 'win32', 'x64', mockRelease(assets));
+  assert.deepEqual((await check([installer])).downloads, []);
+  assert.deepEqual(
+    (await check([installer, zip])).downloads.map(download => download.url),
+    [installer, zip].map(
+      asset =>
+        `https://github.com/bluehexagons/foodguide-app/releases/download/v1.2.7-app.10/${asset.name}`,
+    ),
+  );
+});
+
 test('release downloads use matching platform and architecture assets on GitHub', async () => {
   const fetch = mockRelease([
     { name: 'foodguide-app-1.2.7-app.10 Setup.exe', browser_download_url: 'https://example.com/' },

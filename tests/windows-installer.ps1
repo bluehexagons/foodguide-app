@@ -48,9 +48,35 @@ function Invoke-Installer($file, $arguments, $expected = 0) {
     }
 }
 
+function Assert-GuideLaunch($file) {
+    $app = Start-Process -FilePath $file -PassThru
+    try {
+        for ($i = 0; $i -lt 45 -and !$app.HasExited; $i++) {
+            $app.Refresh()
+            if ($app.MainWindowHandle -and $app.MainWindowTitle -like 'Simulator *Starve Food Guide*') { return }
+            Start-Sleep -Seconds 1
+        }
+        throw "Food Guide did not load from $file"
+    } finally {
+        if (!$app.HasExited) {
+            $app.CloseMainWindow() | Out-Null
+            if (!$app.WaitForExit(15000)) {
+                Stop-Process -Id $app.Id -Force
+                throw "Food Guide did not close cleanly: $file"
+            }
+        }
+    }
+}
+
 $setup = @(Get-ChildItem 'out/packages' -Filter '*.Setup.exe')
 if ($setup.Count -ne 1) { throw 'Expected one NSIS installer' }
 Assert-GuideIcon $setup[0].FullName
+$zip = @(Get-ChildItem 'out/packages' -Filter '*.zip')
+if ($zip.Count -ne 1) { throw 'Expected one portable ZIP' }
+$portable = Join-Path $env:RUNNER_TEMP 'Food Guide Portable'
+[System.IO.Compression.ZipFile]::ExtractToDirectory($zip[0].FullName, $portable)
+$portableExe = Join-Path $portable 'foodguide-app.exe'
+Assert-GuideIcon $portableExe
 
 # Use the last published Squirrel installer, verified against its GitHub release digest.
 $legacyInstaller = Join-Path $env:RUNNER_TEMP 'foodguide-squirrel.exe'
@@ -92,15 +118,11 @@ if ($shortcut.TargetPath.StartsWith($legacyRoot + '\', [StringComparison]::Ordin
 }
 Assert-GuideIcon $iconPath
 Assert-GuideIcon $shortcut.TargetPath
-$app = Start-Process -FilePath $shortcut.TargetPath -PassThru
-try {
-    for ($i = 0; $i -lt 45 -and !$app.HasExited; $i++) {
-        $app.Refresh()
-        if ($app.MainWindowHandle) { break }
-        Start-Sleep -Seconds 1
-    }
-    if (!$app.MainWindowHandle) { throw 'The installed Food Guide did not open' }
-} finally {
-    if (!$app.HasExited) { $app.CloseMainWindow() | Out-Null }
+$installedArchive = Join-Path (Split-Path $shortcut.TargetPath) 'resources/app.asar'
+$portableArchive = Join-Path $portable 'resources/app.asar'
+if ((Get-FileHash $installedArchive).Hash -ne (Get-FileHash $portableArchive).Hash) {
+    throw 'The portable ZIP and Windows installer contain different apps'
 }
-Write-Host 'Verified the legacy upgrade, its saved profile, and the installer, executable, and Start menu icons.'
+Assert-GuideLaunch $shortcut.TargetPath
+Assert-GuideLaunch $portableExe
+Write-Host 'Verified both Windows apps, the legacy upgrade, its saved profile, and the app and shortcut icons.'

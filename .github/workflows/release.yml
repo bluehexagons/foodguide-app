@@ -7,12 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag (for example v1.2.6)
+        description: Existing version tag (for example v1.2.7-app.4)
         required: true
         type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -87,7 +87,7 @@ jobs:
         run: |
           test "$(dpkg-deb --field out/packages/*.deb Version)" = "$(node -p 'require("./package.json").version')"
 
-      - name: Verify the Windows installer and Start menu icon
+      - name: Verify the Windows installer, Start menu icon, and portable ZIP
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./tests/windows-installer.ps1
@@ -99,7 +99,6 @@ jobs:
           path: |
             out/packages/*.AppImage
             out/packages/*.deb
-            out/packages/*.dmg
             out/packages/*.Setup.exe
             out/packages/*.zip
           if-no-files-found: error
@@ -115,10 +114,14 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: release-*
-          merge-multiple: true
+          # Keep platform directories separate until duplicate names have been checked.
+          merge-multiple: false
           path: release-assets
 
       - name: Prepare release files and SHA256 checksums
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        shell: bash
         run: |
           mkdir release-files
           while IFS= read -r -d '' file; do
@@ -126,7 +129,6 @@ jobs:
             # Keep names recognized by installed versions of the update checker.
             case "$filename" in
               *-x86_64.AppImage) filename="${filename%-x86_64.AppImage}-x64.AppImage" ;;
-              *-aarch64.AppImage) filename="${filename%-aarch64.AppImage}-arm64.AppImage" ;;
             esac
             destination="release-files/$filename"
             if [[ -e "$destination" ]]; then
@@ -136,12 +138,31 @@ jobs:
             cp -- "$file" "$destination"
           done < <(find release-assets -type f -print0)
           cd release-files
-          find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS.txt
-          cp ../SHA256SUMS.txt .
+          version="${RELEASE_TAG#v}"
+          expected=(
+            "foodguide-app-${version}-x64.AppImage"
+            "foodguide-app-${version}.Setup.exe"
+            "foodguide-app-win32-x64-${version}.zip"
+            "foodguide-app_${version}_amd64.deb"
+          )
+          for file in "${expected[@]}"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Missing or empty release file: $file"
+              exit 1
+            fi
+          done
+          shopt -s dotglob
+          files=(*)
+          if (( ${#files[@]} != ${#expected[@]} )); then
+            echo "::error::Unexpected files in release: ${files[*]}"
+            exit 1
+          fi
+          sha256sum -- "${expected[@]}" > SHA256SUMS.txt
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: release-files/*
+          fail_on_unmatched_files: true
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           generate_release_notes: true
