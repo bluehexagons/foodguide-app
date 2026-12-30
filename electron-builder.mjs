@@ -13,6 +13,8 @@ export default {
       'LICENSE',
       'app/foodguide/LICENSE',
       'app/foodguide/html/**',
+      // Browser tests generate this worker locally. The file-based app never registers it.
+      '!app/foodguide/html/sw.js',
       '!**/*.{ts,mts,cts,tsx,map}',
       '!**/{test,tests,scripts,.git,.github}/**',
     ],

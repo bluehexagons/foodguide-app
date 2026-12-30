@@ -4,7 +4,8 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 
-const sheet = 'img/sprites/sheet-0-0123456789abcdef.webp';
+// The sheet name includes the first 16 hex digits of the fixture's SHA-256.
+const sheet = 'img/sprites/sheet-0-f60923cc6c9f99b1.webp';
 const fixtureFiles = {
   'package.json': '{}',
   'dist/index.cjs': '',
@@ -19,6 +20,7 @@ const fixtureFiles = {
   'app/foodguide/html/index.html': '',
   'app/foodguide/html/icon.png': '',
   'app/foodguide/html/img/pwa/icon-192.png': '',
+  'app/foodguide/html/img/pwa/icon-512.png': '',
   'app/foodguide/html/manifest.webmanifest': '',
   'app/foodguide/html/style/main.css': `@import url('header.css'); @import url('dialogs.css');`,
   'app/foodguide/html/style/header.css': `body { mask: url('../img/foodguide.svg'); }`,
@@ -35,7 +37,8 @@ const example = "import './example-only.js'";`,
   'app/foodguide/html/preferences.js': '',
   'app/foodguide/html/locales/index.js': "import './es.js';",
   'app/foodguide/html/locales/es.js': "import '../food.js';",
-  [`app/foodguide/html/${sheet}`]: '',
+  'app/foodguide/html/img/carrot.png': '',
+  [`app/foodguide/html/${sheet}`]: 'sprite fixture',
   'app/foodguide/html/img/sprites/sprites.json': JSON.stringify({
     cellSize: 64,
     columns: 1,
@@ -96,6 +99,18 @@ test('package verification rejects missing sprite sheets', async t => {
   assert.throws(() => verifyPackage(output, 'linux'), /Missing sprite sheet/);
 });
 
+test('package verification rejects stale sprite sheet contents', async t => {
+  const { verifyPackage } = await import('../dist/scripts/verify-package.mjs');
+  const output = await createArchive(t, { extra: { [`app/foodguide/html/${sheet}`]: 'stale' } });
+  assert.throws(() => verifyPackage(output, 'linux'), /Incorrect sprite sheet fingerprint/);
+});
+
+test('package verification rejects a missing individual fallback icon', async t => {
+  const { verifyPackage } = await import('../dist/scripts/verify-package.mjs');
+  const output = await createArchive(t, { omit: 'app/foodguide/html/img/carrot.png' });
+  assert.throws(() => verifyPackage(output, 'linux'), /Missing fallback icon/);
+});
+
 test('package verification rejects a missing accessibility stylesheet', async t => {
   const { verifyPackage } = await import('../dist/scripts/verify-package.mjs');
   const output = await createArchive(t, { omit: 'app/foodguide/html/style/accessibility.css' });
@@ -105,7 +120,7 @@ test('package verification rejects a missing accessibility stylesheet', async t 
   );
 });
 
-for (const filename of ['food.d.ts', 'food.ts', 'food.js.map']) {
+for (const filename of ['food.d.ts', 'food.ts', 'food.js.map', 'sw.js']) {
   test(`package verification rejects leaked ${filename}`, async t => {
     const { verifyPackage } = await import('../dist/scripts/verify-package.mjs');
     const output = await createArchive(t, { extra: { [`app/foodguide/html/${filename}`]: '' } });

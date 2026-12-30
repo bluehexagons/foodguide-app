@@ -1,5 +1,6 @@
 import { parseSpriteManifest } from '../../app/foodguide/html/utils.js';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { extractFile, listPackage } from '@electron/asar';
 import { parse } from 'es-module-lexer/js';
@@ -11,6 +12,7 @@ export function verifyPackage(outputPath: string, platform: string) {
       : path.join(outputPath, 'resources');
   const archive = path.join(resources, 'app.asar');
   const files = listPackage(archive, { isPack: false }).map(file => file.replaceAll('\\', '/'));
+  const packagedFiles = new Set(files);
   for (const file of [
     '/package.json',
     '/dist/index.cjs',
@@ -27,10 +29,15 @@ export function verifyPackage(outputPath: string, platform: string) {
     '/app/foodguide/html/style/accessibility.css',
     '/app/foodguide/html/icon.png',
     '/app/foodguide/html/img/pwa/icon-192.png',
+    '/app/foodguide/html/img/pwa/icon-512.png',
     '/app/foodguide/html/manifest.webmanifest',
   ]) {
-    assert(files.includes(file), `Missing packaged file: ${file}`);
+    assert(packagedFiles.has(file), `Missing packaged file: ${file}`);
   }
+  assert(
+    !packagedFiles.has('/app/foodguide/html/sw.js'),
+    'Web service worker leaked into the packaged app',
+  );
   assert(
     !files.some(file => /\/(?:\.git|test|tests|scripts|\.github)(?:\/|$)/.test(file)),
     'Development files leaked into the packaged app',
@@ -51,7 +58,6 @@ export function verifyPackage(outputPath: string, platform: string) {
 
   // Check the compiled browser modules inside the archive, including nested imports
   // and re-exports. Reading the checkout would miss files excluded during packaging.
-  const packagedFiles = new Set(files);
   const visited = new Set<string>();
   const verifyModule = (filename: string) => {
     assert(packagedFiles.has(filename), `Missing packaged module: ${filename}`);
@@ -99,9 +105,19 @@ export function verifyPackage(outputPath: string, platform: string) {
       extractFile(archive, path.join(guideRoot, 'img', 'sprites', 'sprites.json')).toString('utf8'),
     ),
   );
-  assert(Object.keys(manifest.images).length > 0, 'The sprite manifest is empty');
+  const images = Object.keys(manifest.images);
+  assert(images.length > 0, 'The sprite manifest is empty');
+  for (const image of images) {
+    assert(packagedFiles.has(`/${guideRoot}${image}`), `Missing fallback icon: ${image}`);
+  }
   for (const sheet of manifest.sheets) {
-    assert(files.includes(`/${guideRoot}${sheet}`), `Missing sprite sheet: ${sheet}`);
+    assert(packagedFiles.has(`/${guideRoot}${sheet}`), `Missing sprite sheet: ${sheet}`);
+    const fingerprint = sheet.match(/-([a-f0-9]{16})\.webp$/)?.[1];
+    if (fingerprint) {
+      const bytes = extractFile(archive, path.join(guideRoot, sheet));
+      const digest = createHash('sha256').update(bytes).digest('hex');
+      assert(digest.startsWith(fingerprint), `Incorrect sprite sheet fingerprint: ${sheet}`);
+    }
   }
   console.log(`Verified packaged guide assets in ${archive}`);
 }
