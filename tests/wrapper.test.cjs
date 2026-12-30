@@ -31,6 +31,7 @@ async function startWrapper({
     external: [],
     clipboard: [],
     messages: [],
+    errors: [],
     quit: 0,
     ready: 0,
     exit: [],
@@ -55,6 +56,7 @@ async function startWrapper({
       super();
       this.options = options;
       this.webContents = new EventEmitter();
+      this.webContents.mainFrame = { isDestroyed: () => false, detached: false };
       this.webContents.setWindowOpenHandler = handler => {
         this.openHandler = handler;
       };
@@ -142,7 +144,7 @@ async function startWrapper({
     __dirname: path.join(projectRoot, 'dist'),
     exports: {},
     process: { platform, arch: 'x64' },
-    console: { error: () => {} },
+    console: { error: message => calls.errors.push(message) },
   });
   await new Promise(resolve => setImmediate(resolve));
   return { app, calls };
@@ -201,6 +203,32 @@ test('the guide opens in a sandbox with native zoom controls and pinch zoom afte
   assert.equal(win.visible, undefined);
   win.emit('ready-to-show');
   assert.equal(win.visible, true);
+});
+
+test('only the current, open frame reports failures during window setup', async () => {
+  const { calls } = await startWrapper();
+  const [win] = calls.windows;
+  const contents = win.webContents;
+  contents.executeJavaScript = contents.setVisualZoomLevelLimits = async () => {
+    throw new Error('setup failed');
+  };
+  contents.emit('did-finish-load');
+  contents.mainFrame.detached = true;
+  contents.mainFrame = { isDestroyed: () => false, detached: false };
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls.errors, []);
+
+  contents.emit('did-finish-load');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls.errors.sort(), [
+    'Unable to display the desktop version:',
+    'Unable to enable pinch zoom:',
+  ]);
+
+  contents.emit('did-finish-load');
+  win.emit('close');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.errors.length, 2);
 });
 
 test('only the guide entry and its anchors are allowed as local destinations', () => {
@@ -356,6 +384,27 @@ test('Copy Link shares the current section through the web guide and never expos
   assert.deepEqual(calls.clipboard, [webUrl]);
 });
 
+test('links shared by every official guide site open the same offline snapshot', async () => {
+  const { formatShareUrl } = await import('../app/foodguide/html/share-link.js');
+  const route = {
+    tab: 'simulator',
+    selection: { version: 'together', character: 'warly' },
+    ingredients: ['carrot@together', 'meat@together'],
+  };
+  const choices = { destination: 'current', section: true, selection: true, snapshot: true };
+  for (const site of [
+    'https://foodguide.bluehexagons.com/',
+    'https://bluehexagons.com/foodguide/',
+    'https://bluehexagons.github.io/foodguide/',
+  ]) {
+    const shared = formatShareUrl(site, route, choices);
+    const { hash } = new URL(shared);
+    assert.match(hash, /ingredients=carrot%40together%2Cmeat%40together/);
+    assert.equal(bundledGuideLink(shared, entryUrl), entryUrl + hash);
+    assert.equal(bundledGuideLink(site + 'index.htm' + hash, entryUrl), entryUrl + hash);
+  }
+});
+
 test('Open Food Guide Link opens a bundled copy of the shared route', async () => {
   const fragment = '#discovery?game=together&inventory=carrot%40together';
   const { calls } = await startWrapper({
@@ -370,6 +419,12 @@ test('Open Food Guide Link opens a bundled copy of the shared route', async () =
   for (const link of [
     'https://example.com/',
     'https://foodguide.bluehexagons.com/other',
+    'https://bluehexagons.com/',
+    'https://bluehexagons.com/foodguide/other',
+    'https://bluehexagons.com/foodguide/?other=1',
+    'https://user@bluehexagons.com/foodguide/',
+    'https://bluehexagons.com.example.org/foodguide/',
+    'http://bluehexagons.com/foodguide/',
     'http://foodguide.bluehexagons.com/',
     'word',
   ]) {

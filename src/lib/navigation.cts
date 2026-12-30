@@ -17,7 +17,14 @@ export const isGuideUrl = (value: string, entryUrl: string) => {
   }
 };
 
-/** Share a web destination rather than leaking the desktop installation's file path. */
+const publicGuideUrl = 'https://foodguide.bluehexagons.com/';
+const guideSites = new Set([
+  publicGuideUrl,
+  'https://bluehexagons.com/foodguide/',
+  'https://bluehexagons.github.io/foodguide/',
+]);
+
+/** Share the public URL without exposing the desktop installation path. */
 export const shareGuideUrl = (value: string, entryUrl: string) => {
   if (!isGuideUrl(value, entryUrl)) {
     return null;
@@ -26,8 +33,6 @@ export const shareGuideUrl = (value: string, entryUrl: string) => {
   destination.hash = new URL(value).hash;
   return destination.href;
 };
-const publicGuideUrl = 'https://foodguide.bluehexagons.com/';
-const developmentGuideUrl = 'https://bluehexagons.github.io/foodguide/';
 
 /** Open a shared fragment on the bundled guide without loading the web page. */
 export function bundledGuideLink(value: string, entryUrl: string) {
@@ -39,7 +44,7 @@ export function bundledGuideLink(value: string, entryUrl: string) {
     const { hash } = link;
     link.hash = '';
     link.pathname = link.pathname.replace(/\/index\.html?$/, '/');
-    if (link.href !== publicGuideUrl && link.href !== developmentGuideUrl) {
+    if (!guideSites.has(link.href)) {
       return null;
     }
     return entryUrl + hash;

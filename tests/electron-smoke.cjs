@@ -16,8 +16,9 @@ require('../dist/index.cjs');
 async function waitFor(win, expression) {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
-    if (await win.webContents.executeJavaScript(expression)) {
-      return;
+    const result = await win.webContents.executeJavaScript(expression);
+    if (result) {
+      return result;
     }
     await delay(50);
   }
@@ -47,31 +48,29 @@ async function waitFor(win, expression) {
 }
 
 async function clickElement(win, selector) {
-  // Native input is asynchronous; wait for menus and panels before measuring the next target.
-  await waitFor(
+  // Filtering can collapse a long table and change the scroll position on the next
+  // frame. Wait for a stable, unobstructed target before sending native input.
+  const position = await waitFor(
     win,
-    `(() => {
-		const element = document.querySelector(${JSON.stringify(selector)});
-		const rect = element?.getBoundingClientRect();
-		return !!rect?.width && !!rect.height && getComputedStyle(element).visibility === 'visible';
-	})()`,
+    `(async () => {
+      const element = document.querySelector(${JSON.stringify(selector)});
+      if (!element?.checkVisibility({ visibilityProperty: true })) return false;
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      const before = element.getBoundingClientRect();
+      await new Promise(requestAnimationFrame);
+      const rect = element.getBoundingClientRect();
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      if (before.x !== rect.x || before.y !== rect.y || !rect.width || !rect.height ||
+          !element.contains(document.elementFromPoint(x, y))) return false;
+      window.foodguideSmokeClickComplete = false;
+      element.addEventListener('click', () => {
+        queueMicrotask(() => { window.foodguideSmokeClickComplete = true; });
+      }, { once: true, capture: true });
+      return { x, y };
+    })()`,
   );
-  const position = await win.webContents
-    .executeJavaScript(`(() => {
-    const element = document.querySelector(${JSON.stringify(selector)});
-    if (!element) throw new Error('Missing mouse target');
-    element.scrollIntoView({ block: 'center', behavior: 'instant' });
-    const rect = element.getBoundingClientRect();
-    if (!rect.width || !rect.height) throw new Error('Mouse target is not visible');
-    window.foodguideSmokeClickComplete = false;
-    element.addEventListener('click', () => {
-      queueMicrotask(() => { window.foodguideSmokeClickComplete = true; });
-    }, { once: true, capture: true });
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  })()`)
-    .catch(error => {
-      throw new Error(`Unable to click ${selector}`, { cause: error });
-    });
   // DOM rectangles use CSS pixels; Electron input uses window coordinates before page zoom.
   const zoom = win.webContents.getZoomFactor();
   const inputPosition = { x: Math.round(position.x * zoom), y: Math.round(position.y * zoom) };
@@ -88,7 +87,11 @@ async function clickElement(win, selector) {
     clickCount: 1,
     ...inputPosition,
   });
-  await waitFor(win, 'window.foodguideSmokeClickComplete === true');
+  await waitFor(win, 'window.foodguideSmokeClickComplete === true').catch(error => {
+    throw new Error(`Native click missed ${selector} at ${inputPosition.x}, ${inputPosition.y}`, {
+      cause: error,
+    });
+  });
 }
 
 async function selectPageSize(win, action, value) {
@@ -1544,7 +1547,7 @@ async function main() {
   await captureWindow(win, path.join(output, 'electron-smoke.png'));
 
   await clipboard.writeText(
-    'https://foodguide.bluehexagons.com/#simulator?game=together&ingredients=carrot%40together',
+    'https://bluehexagons.com/foodguide/#simulator?game=together&ingredients=carrot%40together',
   );
   const linkCreated = once(app, 'browser-window-created', { signal: AbortSignal.timeout(10_000) });
   menu.getMenuItemById('open-guide-link').click(undefined, win, win.webContents);

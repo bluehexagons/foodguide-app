@@ -60,8 +60,10 @@ or inventory snapshot, choose which page settings to include, or link to the
 GitHub repository or development site. Sharing choices stay in the current
 window until it closes; links never include your installation path.
 **File → Open Food Guide Link from Clipboard** (`Ctrl+O` / `Cmd+O`) opens a
-copied production or development guide link in a new window, using the offline
-bundle. The command reads the clipboard when invoked.
+link from the [main guide](https://foodguide.bluehexagons.com/),
+[portfolio site](https://bluehexagons.com/foodguide/), or
+[development site](https://bluehexagons.github.io/foodguide/) in a new window
+using the offline bundle. The command reads the clipboard when invoked.
 Shared inventory links create new named copies. **My cookbook** saves combinations
 with their game settings. **Options** provides language and theme settings alongside JSON backup
 import/export for inventories and dishes, including transfers between the app

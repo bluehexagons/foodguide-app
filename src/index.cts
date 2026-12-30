@@ -96,14 +96,27 @@ const createWindow = (initialUrl = guideUrl, companion = false) => {
     win.on('focus', () => {
       lastGuideWindow = win;
     });
-    win.on('close', () => {
-      if (!quitting && win.isVisible()) {
-        rememberLayout(win);
-      }
-    });
   }
 
+  let closing = false;
+  win.on('close', () => {
+    closing = true;
+    if (!companion && !quitting && win.isVisible()) {
+      rememberLayout(win);
+    }
+  });
+
   win.webContents.on('did-finish-load', () => {
+    if (closing) {
+      return;
+    }
+    // Closing or reloading can dispose the frame before setup promises settle.
+    const frame = win.webContents.mainFrame;
+    const reportSetupFailure = (message: string) => (error: unknown) => {
+      if (!closing && !win.isDestroyed() && !frame.isDestroyed() && !frame.detached) {
+        console.error(message, error);
+      }
+    };
     if (companion) {
       void Promise.all([
         win.webContents.insertCSS(companionStyle),
@@ -121,24 +134,16 @@ const createWindow = (initialUrl = guideUrl, companion = false) => {
             results.after(panel);
           }
         })()`),
-      ]).catch(error => {
-        if (!win.isDestroyed()) {
-          console.error('Unable to apply the companion layout:', error);
-        }
-      });
+      ]).catch(reportSetupFailure('Unable to apply the companion layout:'));
     }
     void win.webContents
       .executeJavaScript(
         `(() => { const element = document.createElement('p'); element.className = 'info-footnote'; element.id = 'desktop-build-version'; element.textContent = ${JSON.stringify(desktopVersion)}; document.getElementById('build-version')?.after(element); })()`,
       )
-      .catch(error => {
-        if (!win.isDestroyed()) {
-          console.error('Unable to display the desktop version:', error);
-        }
-      });
-    void win.webContents.setVisualZoomLevelLimits(1, 5).catch(error => {
-      console.error('Unable to enable pinch zoom:', error);
-    });
+      .catch(reportSetupFailure('Unable to display the desktop version:'));
+    void win.webContents
+      .setVisualZoomLevelLimits(1, 5)
+      .catch(reportSetupFailure('Unable to enable pinch zoom:'));
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isGuideUrl(url, guideUrl)) {
@@ -164,7 +169,7 @@ const createWindow = (initialUrl = guideUrl, companion = false) => {
     win.show();
   });
   void win.loadURL(initialUrl).catch(error => {
-    if (win.isDestroyed()) {
+    if (closing || win.isDestroyed()) {
       return;
     }
     console.error('Unable to load the Food Guide:', error);
